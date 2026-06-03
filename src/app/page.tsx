@@ -14,8 +14,10 @@ const steps = [
 
 export default function HomePage() {
   const [stats, setStats] = useState({ orders: 0, income: 0, editors: 0 });
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    setLoaded(true);
     const t = setInterval(() => {
       setStats(prev => {
         if (prev.orders < 128) return { orders: prev.orders + 1, income: prev.income + 85, editors: prev.editors + (prev.editors < 6 ? 1 : 0) };
@@ -27,7 +29,7 @@ export default function HomePage() {
 
   return (
     <div className="flex-1 flex flex-col items-center min-h-[calc(100vh-56px)] px-4 text-white py-8">
-      <div className="text-center mb-8">
+      <div className={'text-center mb-8 ' + (loaded ? 'animate-fade-in' : 'opacity-0')}>
         <h1 className="text-5xl md:text-7xl font-bold mb-3 text-white drop-shadow-lg tracking-tight">
           视频剪辑工作室
         </h1>
@@ -36,7 +38,7 @@ export default function HomePage() {
         </p>
       </div>
 
-      <div className="flex gap-6 mb-8 text-center">
+      <div className={'flex gap-6 mb-8 text-center ' + (loaded ? 'animate-fade-in animate-fade-in-d1' : 'opacity-0')}>
         <div className="bg-white/5 rounded-xl px-5 py-3 border border-white/10">
           <p className="text-2xl font-bold text-pink-400">{stats.orders}</p>
           <p className="text-xs text-white/40">累计订单</p>
@@ -51,7 +53,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl w-full px-4 mb-10">
+      <div className={'grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl w-full px-4 mb-10 ' + (loaded ? 'animate-fade-in animate-fade-in-d2' : 'opacity-0')}>
         <Link href="/ai-cs" className="group flex flex-col items-center p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105">
           <Bot className="w-8 h-8 mb-2 text-pink-300 group-hover:scale-110 transition-transform" />
           <h3 className="text-sm font-semibold mb-0.5">AI 客服</h3>
@@ -74,7 +76,7 @@ export default function HomePage() {
         </Link>
       </div>
 
-      <div className="max-w-4xl w-full px-4">
+      <div className={'max-w-4xl w-full px-4 ' + (loaded ? 'animate-fade-in animate-fade-in-d3' : 'opacity-0')}>
         <h3 className="text-xs text-white/40 text-center mb-4 flex items-center justify-center gap-2">
           <Zap className="w-3 h-3 text-pink-400" /> 系统流程 <Zap className="w-3 h-3 text-pink-400" />
         </h3>
@@ -94,7 +96,7 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="mt-auto pt-6 text-center">
+      <div className={'mt-auto pt-6 text-center ' + (loaded ? 'animate-fade-in animate-fade-in-d4' : 'opacity-0')}>
         <p className="text-[10px] text-white/20">AI 智能客服 · 自动化订单 · 多端协作 · 数据驱动</p>
       </div>
     </div>
