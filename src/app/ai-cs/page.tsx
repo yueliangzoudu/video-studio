@@ -1,39 +1,34 @@
 ﻿'use client';
 import { useState } from 'react';
+import { useToast } from '@/components/Toast';
 import { Bot, Calculator, FileText, Send, CheckCircle, Sparkles, MessageSquare } from 'lucide-react';
-import { useToast } from '@/components/Toast';;
 
-const priceRules: Record<string, { base: number; pages: Record<string, number> }> = {
-  '\u6bd5\u4e1a\u7b54\u8fa9': { base: 79, pages: { '10-15': 0, '16-20': 10, '21-30': 25, '31+': 40 } },
-  '\u5546\u4e1a\u8ba1\u5212\u4e66': { base: 99, pages: { '10-15': 0, '16-20': 15, '21-30': 30, '31+': 50 } },
-  '\u5de5\u4f5c\u603b\u7ed3': { base: 59, pages: { '10-15': 0, '16-20': 8, '21-30': 20, '31+': 35 } },
-  '\u4ea7\u54c1\u4ecb\u7ecd': { base: 69, pages: { '10-15': 0, '16-20': 10, '21-30': 22, '31+': 38 } },
-  '\u5176\u4ed6': { base: 69, pages: { '10-15': 0, '16-20': 10, '21-30': 22, '31+': 38 } },
+const priceRules: Record<string, { base: number; extras: Record<string, number> }> = {
+  '\u77ed\u89c6\u9891': { base: 59, extras: { '1\u5206\u949f': -10, '3\u5206\u949f': 0, '5\u5206\u949f': 20, '10\u5206\u949f+': 50 } },
+  '\u5a5a\u793c\u89c6\u9891': { base: 199, extras: { '1\u5206\u949f': -30, '3\u5206\u949f': 0, '5\u5206\u949f': 50, '10\u5206\u949f+': 100 } },
+  '\u5ba3\u4f20\u7247': { base: 149, extras: { '1\u5206\u949f': -20, '3\u5206\u949f': 0, '5\u5206\u949f': 40, '10\u5206\u949f+': 80 } },
+  '\u4ea7\u54c1\u5c55\u793a': { base: 99, extras: { '1\u5206\u949f': -10, '3\u5206\u949f': 0, '5\u5206\u949f': 30, '10\u5206\u949f+': 60 } },
+  '\u5176\u4ed6': { base: 79, extras: { '1\u5206\u949f': -10, '3\u5206\u949f': 0, '5\u5206\u949f': 20, '10\u5206\u949f+': 50 } },
 };
 
-function calcPrice(pptType: string, pages: string, needResearch: boolean, needData: boolean, deadline: string): number {
-  const rule = priceRules[pptType] || priceRules['\u5176\u4ed6'];
-  const pageAddon = rule.pages[pages] || 0;
-  let total = rule.base + pageAddon;
-  if (needResearch) total += 20;
-  if (needData) total += 30;
-  if (deadline === '24h') total += 30;
-  if (deadline === '48h') total += 15;
+function calcPrice(videoType: string, duration: string, needBGM: boolean, needSubtitles: boolean, deadline: string): number {
+  const rule = priceRules[videoType] || priceRules['\u5176\u4ed6'];
+  const durFee = rule.extras[duration] || 0;
+  let total = rule.base + durFee;
+  if (needBGM) total += 20;
+  if (needSubtitles) total += 30;
+  if (deadline === '24h') total += 40;
+  if (deadline === '48h') total += 20;
   return total;
 }
 
-function getPageAddon(pptType: string, pages: string): number {
-  const rule = priceRules[pptType] || priceRules['\u5176\u4ed6'];
-  return rule.pages[pages] || 0;
-}
-
 interface FormData {
-  pptType: string;
-  pages: string;
+  videoType: string;
+  duration: string;
   style: string;
   deadline: string;
-  needResearch: boolean;
-  needData: boolean;
+  needBGM: boolean;
+  needSubtitles: boolean;
   description: string;
 }
 
@@ -41,11 +36,11 @@ export default function AICustomerServicePage() {
   const { addToast } = useToast();
   const [step, setStep] = useState<'chat' | 'form' | 'quote' | 'done'>('chat');
   const [form, setForm] = useState<FormData>({
-    pptType: '', pages: '10-15', style: '', deadline: '',
-    needResearch: false, needData: false, description: '',
+    videoType: '', duration: '3\u5206\u949f', style: '', deadline: '',
+    needBGM: false, needSubtitles: false, description: '',
   });
   const [messages, setMessages] = useState([
-    { role: 'bot', text: '\u4f60\u597d! \u6211\u662fAI\u5ba2\u670d\u5c0f\u52a9\u624b\uff0c\u8bf7\u95ee\u4f60\u9700\u8981\u505a\u4ec0\u4e48\u7c7b\u578b\u7684PPT\u5462\uff1f' },
+    { role: 'bot', text: '\u4f60\u597d! \u6211\u662fAI\u5ba2\u670d\u5c0f\u52a9\u624b\uff0c\u8bf7\u95ee\u4f60\u9700\u8981\u505a\u4ec0\u4e48\u7c7b\u578b\u7684\u89c6\u9891\u5462\uff1f' },
   ]);
   const [inputVal, setInputVal] = useState('');
 
@@ -55,33 +50,34 @@ export default function AICustomerServicePage() {
     const userText = inputVal;
     setInputVal('');
     setTimeout(() => {
-      if (userText.includes('PPT') || userText.includes('ppt') || userText.includes('\u5236\u4f5c') || userText.includes('\u505a')) {
+      if (userText.includes('\u89c6\u9891') || userText.includes('\u526a\u8f91') || userText.includes('\u5236\u4f5c') || userText.includes('\u505a')) {
         setMessages(prev => [...prev, { role: 'bot', text: '\u597d\u7684! \u6211\u6765\u5e2e\u4f60\u6536\u96c6\u4e00\u4e0b\u9700\u6c42\u4fe1\u606f\uff0c\u586b\u5199\u4e0b\u65b9\u8868\u5355\u540e\u6211\u53ef\u4ee5\u81ea\u52a8\u62a5\u4ef7\u54e6~' }]);
         setStep('form');
       } else {
-        setMessages(prev => [...prev, { role: 'bot', text: '\u6211\u662fPPT\u5236\u4f5cAI\u5ba2\u670d\uff0c\u8bf7\u95ee\u4f60\u9700\u8981\u5236\u4f5cPPT\u5417\uff1f\u8f93\u5165\u201c\u505aPPT\u201d\u6216\u201c\u5236\u4f5c\u201d\u5f00\u59cb~' }]);
+        setMessages(prev => [...prev, { role: 'bot', text: '\u6211\u662F\u89c6\u9891\u526a\u8f91AI\u5ba2\u670d\uff0c\u8bf7\u95ee\u4f60\u9700\u8981\u5236\u4f5c\u89c6\u9891\u5417\uff1f\u8f93\u5165\u201c\u89c6\u9891\u201d\u6216\u201c\u526a\u8f91\u201d\u5f00\u59cb~' }]);
       }
     }, 800);
   };
 
   const handleFormSubmit = () => {
-    if (!form.pptType || !form.style || !form.deadline) return;
+    if (!form.videoType || !form.style || !form.deadline) return;
     setStep('quote');
-    addToast('info', '\\u62a5\\u4ef7\\u5df2\\u751f\\u6210\\uff0c\\u8bf7\\u786e\\u8ba4');
+    addToast('info', '\u62a5\u4ef7\u5df2\u751f\u6210\uff0c\u8bf7\u786e\u8ba4');
   };
 
-  const handleConfirm = () => { setStep('done');
-    addToast('success', '\\u8ba2\\u5355\\u5df2\\u521b\\u5efa\\uff0c\\u5df2\\u8fdb\\u5165\\u540e\\u53f0\\u5f85\\u6d3e\\u5355');
+  const handleConfirm = () => {
+    setStep('done');
+    addToast('success', '\u8ba2\u5355\u5df2\u521b\u5efa\uff0c\u5df2\u8fdb\u5165\u540e\u53f0\u5f85\u6d3e\u5355');
   };
 
   const handleReset = () => {
     setStep('chat');
-    setForm({ pptType: '', pages: '10-15', style: '', deadline: '', needResearch: false, needData: false, description: '' });
-    setMessages([{ role: 'bot', text: '\u4f60\u597d! \u6211\u662fAI\u5ba2\u670d\u5c0f\u52a9\u624b\uff0c\u8bf7\u95ee\u4f60\u9700\u8981\u505a\u4ec0\u4e48\u7c7b\u578b\u7684PPT\u5462\uff1f' }]);
+    setForm({ videoType: '', duration: '3\u5206\u949f', style: '', deadline: '', needBGM: false, needSubtitles: false, description: '' });
+    setMessages([{ role: 'bot', text: '\u4f60\u597d! \u6211\u662FAI\u5ba2\u670d\u5c0f\u52a9\u624b\uff0c\u8bf7\u95ee\u4f60\u9700\u8981\u505a\u4ec0\u4e48\u7c7b\u578b\u7684\u89c6\u9891\u5462\uff1f' }]);
   };
 
-  const totalPrice = calcPrice(form.pptType, form.pages, form.needResearch, form.needData, form.deadline);
-  const baseRule = priceRules[form.pptType] || priceRules['\u5176\u4ed6'];
+  const totalPrice = calcPrice(form.videoType, form.duration, form.needBGM, form.needSubtitles, form.deadline);
+  const baseRule = priceRules[form.videoType] || priceRules['\u5176\u4ed6'];
 
   return (
     <div className="min-h-screen bg-black/50 text-white">
@@ -126,33 +122,33 @@ export default function AICustomerServicePage() {
                 </h3>
 
                 <div>
-                  <label className="text-xs text-white/50 block mb-1">PPT\u7c7b\u578b</label>
-                  <select value={form.pptType} onChange={e => setForm(p => ({ ...p, pptType: e.target.value }))}
+                  <label className="text-xs text-white/50 block mb-1">\u89c6\u9891\u7c7b\u578b</label>
+                  <select value={form.videoType} onChange={e => setForm(p => ({ ...p, videoType: e.target.value }))}
                     className="w-full bg-white/5 rounded-lg px-3 py-2 text-sm outline-none">
                     <option value="">\u8bf7\u9009\u62e9</option>
-                    <option value="\u6bd5\u4e1a\u7b54\u8fa9">\u6bd5\u4e1a\u7b54\u8fa9</option>
-                    <option value="\u5546\u4e1a\u8ba1\u5212\u4e66">\u5546\u4e1a\u8ba1\u5212\u4e66</option>
-                    <option value="\u5de5\u4f5c\u603b\u7ed3">\u5de5\u4f5c\u603b\u7ed3</option>
-                    <option value="\u4ea7\u54c1\u4ecb\u7ecd">\u4ea7\u54c1\u4ecb\u7ecd</option>
+                    <option value="\u77ed\u89c6\u9891">\u77ed\u89c6\u9891</option>
+                    <option value="\u5a5a\u793c\u89c6\u9891">\u5a5a\u793c\u89c6\u9891</option>
+                    <option value="\u5ba3\u4f20\u7247">\u5ba3\u4f20\u7247</option>
+                    <option value="\u4ea7\u54c1\u5c55\u793a">\u4ea7\u54c1\u5c55\u793a</option>
                     <option value="\u5176\u4ed6">\u5176\u4ed6</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-xs text-white/50 block mb-1">\u9875\u6570</label>
-                  <select value={form.pages} onChange={e => setForm(p => ({ ...p, pages: e.target.value }))}
+                  <label className="text-xs text-white/50 block mb-1">\u65f6\u957f</label>
+                  <select value={form.duration} onChange={e => setForm(p => ({ ...p, duration: e.target.value }))}
                     className="w-full bg-white/5 rounded-lg px-3 py-2 text-sm outline-none">
-                    <option value="10-15">10-15\u9875</option>
-                    <option value="16-20">16-20\u9875</option>
-                    <option value="21-30">21-30\u9875</option>
-                    <option value="31+">31\u9875\u4ee5\u4e0a</option>
+                    <option value="1\u5206\u949f">1\u5206\u949f</option>
+                    <option value="3\u5206\u949f">3\u5206\u949f</option>
+                    <option value="5\u5206\u949f">5\u5206\u949f</option>
+                    <option value="10\u5206\u949f+">10\u5206\u949f\u4ee5\u4e0a</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="text-xs text-white/50 block mb-1">\u98ce\u683c\u8981\u6c42</label>
                   <input value={form.style} onChange={e => setForm(p => ({ ...p, style: e.target.value }))}
-                    placeholder="\u5982\uff1a\u5546\u52a1\u7b80\u7ea6\u3001\u79d1\u6280\u98ce\u3001\u5b66\u672f\u4e25\u8c28..."
+                    placeholder="\u5982\uff1a\u5546\u52a1\u6b63\u5f0f\u3001\u6e29\u99a8\u6d6a\u6f2b\u3001\u79d1\u6280\u611f..."
                     className="w-full bg-white/5 rounded-lg px-3 py-2 text-sm outline-none" />
                 </div>
 
@@ -171,14 +167,14 @@ export default function AICustomerServicePage() {
 
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" checked={form.needResearch} onChange={e => setForm(p => ({ ...p, needResearch: e.target.checked }))}
+                    <input type="checkbox" checked={form.needBGM} onChange={e => setForm(p => ({ ...p, needBGM: e.target.checked }))}
                       className="accent-pink-500" />
-                    \u9700\u8981\u67e5\u8d44\u6599 (+20\u5143)
+                    \u9700\u8981\u80cc\u666f\u97f3\u4e50 (+20\u5143)
                   </label>
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" checked={form.needData} onChange={e => setForm(p => ({ ...p, needData: e.target.checked }))}
+                    <input type="checkbox" checked={form.needSubtitles} onChange={e => setForm(p => ({ ...p, needSubtitles: e.target.checked }))}
                       className="accent-pink-500" />
-                    \u9700\u8981\u6570\u636e\u5206\u6790 (+30\u5143)
+                    \u9700\u8981\u5b57\u5e55 (+30\u5143)
                   </label>
                 </div>
 
@@ -202,23 +198,19 @@ export default function AICustomerServicePage() {
                 </h3>
                 <div className="bg-white/5 rounded-lg p-4 space-y-2 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-white/50">\u57fa\u7840\u4ef7</span>
+                    <span className="text-white/50">{form.videoType} ({form.duration})</span>
                     <span>\u00a5{baseRule.base}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-white/50">\u9875\u6570\u9644\u52a0</span>
-                    <span>\u00a5{getPageAddon(form.pptType, form.pages)}</span>
-                  </div>
-                  {form.needResearch && <div className="flex justify-between"><span className="text-white/50">\u67e5\u8d44\u6599</span><span>+\u00a520</span></div>}
-                  {form.needData && <div className="flex justify-between"><span className="text-white/50">\u6570\u636e\u5206\u6790</span><span>+\u00a530</span></div>}
-                  {(form.deadline === '24h') && <div className="flex justify-between"><span className="text-orange-300">\u52a0\u6025(24h)</span><span className="text-orange-300">+\u00a530</span></div>}
-                  {(form.deadline === '48h') && <div className="flex justify-between"><span className="text-orange-300">\u52a0\u6025(48h)</span><span className="text-orange-300">+\u00a515</span></div>}
+                  {form.needBGM && <div className="flex justify-between"><span className="text-white/50">\u80cc\u666f\u97f3\u4e50</span><span>+\u00a520</span></div>}
+                  {form.needSubtitles && <div className="flex justify-between"><span className="text-white/50">\u5b57\u5e55</span><span>+\u00a530</span></div>}
+                  {(form.deadline === '24h') && <div className="flex justify-between"><span className="text-orange-300">\u52a0\u6025(24h)</span><span className="text-orange-300">+\u00a540</span></div>}
+                  {(form.deadline === '48h') && <div className="flex justify-between"><span className="text-orange-300">\u52a0\u6025(48h)</span><span className="text-orange-300">+\u00a520</span></div>}
                   <div className="border-t border-white/10 pt-2 flex justify-between font-bold text-lg">
                     <span className="text-pink-300">\u6700\u7ec8\u62a5\u4ef7</span>
                     <span className="text-pink-300">\u00a5{totalPrice}</span>
                   </div>
                 </div>
-                <p className="text-xs text-white/30 text-center">* \u62a5\u4ef7\u4ec5\u4f9b\u53c2\u8003\uff0c\u6700\u7ec8\u4ef7\u683c\u4ee5\u4eba\u5de5\u786e\u8ba4\u4e3a\u51c6</p>
+                <p className="text-xs text-white/30 text-center">* \u62a5\u4ef7\u4ec5\u4f9b\u53c2\u8003</p>
                 <button onClick={handleConfirm} className="w-full py-3 bg-green-500 rounded-xl hover:bg-green-600 text-sm font-medium">
                   <CheckCircle className="w-4 h-4 inline mr-2" /> \u786e\u8ba4\u5efa\u5355
                 </button>
@@ -234,10 +226,9 @@ export default function AICustomerServicePage() {
                   <p className="text-white/50 text-sm mt-2">\u8ba2\u5355\u5df2\u81ea\u52a8\u8fdb\u5165\u540e\u53f0\u5f85\u6d3e\u5355</p>
                 </div>
                 <div className="bg-white/5 rounded-lg p-4 space-y-2 text-sm">
-                  <div className="flex justify-between"><span className="text-white/50">\u8ba2\u5355\u53f7</span><span>#PPT-{Date.now().toString(36).toUpperCase()}</span></div>
-                  <div className="flex justify-between"><span className="text-white/50">\u7c7b\u578b</span><span>{form.pptType} ({form.pages}\u9875)</span></div>
+                  <div className="flex justify-between"><span className="text-white/50">\u8ba2\u5355\u53f7</span><span>#VID-{Date.now().toString(36).toUpperCase()}</span></div>
+                  <div className="flex justify-between"><span className="text-white/50">\u7c7b\u578b</span><span>{form.videoType} ({form.duration})</span></div>
                   <div className="flex justify-between"><span className="text-white/50">\u98ce\u683c</span><span>{form.style}</span></div>
-                  <div className="flex justify-between"><span className="text-white/50">\u622a\u6b62</span><span>{{'24h': '24\u5c0f\u65f6\u52a0\u6025', '48h': '48\u5c0f\u65f6', '3d': '3\u5929', '5d': '5\u5929', '7d+': '7\u5929\u4ee5\u4e0a'}[form.deadline] || ''}</span></div>
                   <div className="flex justify-between font-bold"><span className="text-pink-300">\u91d1\u989d</span><span className="text-pink-300">\u00a5{totalPrice}</span></div>
                 </div>
                 <button onClick={handleReset} className="w-full py-3 bg-pink-500 rounded-xl hover:bg-pink-600 text-sm font-medium">

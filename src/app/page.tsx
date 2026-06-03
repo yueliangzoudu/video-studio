@@ -1,50 +1,101 @@
 ﻿'use client';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Play, Users, Shield, Bot } from 'lucide-react';
+import { Play, Users, Shield, Bot, ArrowRight, Zap, CheckCircle, Smartphone } from 'lucide-react';
+
+const steps = [
+  { icon: Smartphone, label: '闲鱼客户', desc: '发送视频需求', color: 'text-orange-300', bg: 'bg-orange-500/10' },
+  { icon: Bot, label: 'AI客服', desc: '需求采集·报价', color: 'text-pink-300', bg: 'bg-pink-500/10' },
+  { icon: CheckCircle, label: '自动建单', desc: '进入订单系统', color: 'text-green-300', bg: 'bg-green-500/10' },
+  { icon: Users, label: '兼职接单', desc: '智能派单', color: 'text-cyan-300', bg: 'bg-cyan-500/10' },
+  { icon: Play, label: '制作交付', desc: '审核·下载', color: 'text-purple-300', bg: 'bg-purple-500/10' },
+  { icon: Shield, label: '平台结算', desc: '财务·统计', color: 'text-blue-300', bg: 'bg-blue-500/10' },
+];
 
 export default function HomePage() {
+  const [stats, setStats] = useState({ orders: 0, income: 0, editors: 0 });
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setStats(prev => {
+        if (prev.orders < 128) return { orders: prev.orders + 1, income: prev.income + 85, editors: prev.editors + (prev.editors < 6 ? 1 : 0) };
+        return prev;
+      });
+    }, 60);
+    return () => clearInterval(t);
+  }, []);
+
   return (
-    <div className="flex-1 flex flex-col items-center justify-center min-h-[calc(100vh-56px)] px-4 text-white">
-      <div className="text-center mb-10">
-        <h1 className="text-5xl md:text-7xl font-bold mb-4 text-white drop-shadow-lg tracking-tight">
-          PPT \u5de5\u4f5c\u5ba4
+    <div className="flex-1 flex flex-col items-center min-h-[calc(100vh-56px)] px-4 text-white py-8">
+      <div className="text-center mb-8">
+        <h1 className="text-5xl md:text-7xl font-bold mb-3 text-white drop-shadow-lg tracking-tight">
+          视频剪辑工作室
         </h1>
-        <p className="text-lg md:text-xl text-white/60 max-w-2xl mx-auto">
-          AI \u83b7\u5ba2 \u00b7 \u81ea\u52a8\u62a5\u4ef7 \u00b7 \u667a\u80fd\u6d3e\u5355 \u00b7 \u591a\u4eba\u534f\u4f5c\u4ea4\u4ed8
+        <p className="text-base md:text-lg text-white/50 max-w-xl mx-auto">
+          AI 获客 → 自动报价 → 智能派单 → 多人协作交付
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl w-full px-4">
-        <Link href="/ai-cs" className="group flex flex-col items-center p-6 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-pink-500/10">
-          <Bot className="w-10 h-10 mb-3 text-pink-300 group-hover:scale-110 transition-transform" />
-          <h3 className="text-lg font-semibold mb-1">AI \u5ba2\u670d</h3>
-          <p className="text-xs text-white/50 text-center">\u81ea\u52a8\u56de\u590d \u00b7 \u9700\u6c42\u91c7\u96c6 \u00b7 \u81ea\u52a8\u62a5\u4ef7</p>
+      <div className="flex gap-6 mb-8 text-center">
+        <div className="bg-white/5 rounded-xl px-5 py-3 border border-white/10">
+          <p className="text-2xl font-bold text-pink-400">{stats.orders}</p>
+          <p className="text-xs text-white/40">累计订单</p>
+        </div>
+        <div className="bg-white/5 rounded-xl px-5 py-3 border border-white/10">
+          <p className="text-2xl font-bold text-green-400">¥{stats.income}</p>
+          <p className="text-xs text-white/40">累计收入</p>
+        </div>
+        <div className="bg-white/5 rounded-xl px-5 py-3 border border-white/10">
+          <p className="text-2xl font-bold text-cyan-400">{stats.editors}</p>
+          <p className="text-xs text-white/40">在线兼职</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl w-full px-4 mb-10">
+        <Link href="/ai-cs" className="group flex flex-col items-center p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105">
+          <Bot className="w-8 h-8 mb-2 text-pink-300 group-hover:scale-110 transition-transform" />
+          <h3 className="text-sm font-semibold mb-0.5">AI 客服</h3>
+          <p className="text-[10px] text-white/50 text-center">自动报价建单</p>
         </Link>
-        <Link href="/orders/demo" className="group flex flex-col items-center p-6 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-cyan-500/10">
-          <Users className="w-10 h-10 mb-3 text-cyan-300 group-hover:scale-110 transition-transform" />
-          <h3 className="text-lg font-semibold mb-1">\u5ba2\u6237\u7aef</h3>
-          <p className="text-xs text-white/50 text-center">\u67e5\u770b\u8fdb\u5ea6 \u00b7 \u4e0a\u4f20\u8d44\u6599 \u00b7 \u4e0b\u8f7d\u6210\u679c</p>
+        <Link href="/orders/demo" className="group flex flex-col items-center p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105">
+          <Users className="w-8 h-8 mb-2 text-cyan-300 group-hover:scale-110 transition-transform" />
+          <h3 className="text-sm font-semibold mb-0.5">客户端</h3>
+          <p className="text-[10px] text-white/50 text-center">查订单下载</p>
         </Link>
-        <Link href="/editor" className="group flex flex-col items-center p-6 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-green-500/10">
-          <Play className="w-10 h-10 mb-3 text-green-300 group-hover:scale-110 transition-transform" />
-          <h3 className="text-lg font-semibold mb-1">\u517c\u804c\u7aef</h3>
-          <p className="text-xs text-white/50 text-center">\u63a5\u5355 \u00b7 \u4e0a\u4f20\u6210\u679c \u00b7 \u6536\u5165\u7edf\u8ba1</p>
+        <Link href="/editor" className="group flex flex-col items-center p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105">
+          <Play className="w-8 h-8 mb-2 text-green-300 group-hover:scale-110 transition-transform" />
+          <h3 className="text-sm font-semibold mb-0.5">兼职端</h3>
+          <p className="text-[10px] text-white/50 text-center">接单收入</p>
         </Link>
-        <Link href="/admin" className="group flex flex-col items-center p-6 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105 hover:shadow-xl hover:shadow-purple-500/10">
-          <Shield className="w-10 h-10 mb-3 text-purple-300 group-hover:scale-110 transition-transform" />
-          <h3 className="text-lg font-semibold mb-1">\u7ba1\u7406\u7aef</h3>
-          <p className="text-xs text-white/50 text-center">\u8ba2\u5355\u7ba1\u7406 \u00b7 \u6d3e\u5355 \u00b7 \u8d22\u52a1\u7edf\u8ba1</p>
+        <Link href="/admin" className="group flex flex-col items-center p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all duration-300 hover:scale-105">
+          <Shield className="w-8 h-8 mb-2 text-purple-300 group-hover:scale-110 transition-transform" />
+          <h3 className="text-sm font-semibold mb-0.5">管理端</h3>
+          <p className="text-[10px] text-white/50 text-center">统计管理</p>
         </Link>
       </div>
 
-      <div className="mt-10 flex gap-6 text-xs text-white/30">
-        <span>\u95f2\u9c7c\u63a5\u5165</span>
-        <span>\u00b7</span>
-        <span>AI\u81ea\u52a8\u62a5\u4ef7</span>
-        <span>\u00b7</span>
-        <span>\u667a\u80fd\u6d3e\u5355</span>
-        <span>\u00b7</span>
-        <span>\u591a\u4eba\u534f\u4f5c</span>
+      <div className="max-w-4xl w-full px-4">
+        <h3 className="text-xs text-white/40 text-center mb-4 flex items-center justify-center gap-2">
+          <Zap className="w-3 h-3 text-pink-400" /> 系统流程 <Zap className="w-3 h-3 text-pink-400" />
+        </h3>
+        <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+          {steps.map((s, i) => (
+            <div key={i} className="relative flex flex-col items-center">
+              <div className={'w-10 h-10 rounded-full flex items-center justify-center ' + s.bg + ' border border-white/10'}>
+                <s.icon className={'w-4 h-4 ' + s.color} />
+              </div>
+              <p className="text-[10px] font-medium mt-1.5 text-white/70">{s.label}</p>
+              <p className="text-[8px] text-white/30 mt-0.5 text-center leading-tight">{s.desc}</p>
+              {i < steps.length - 1 && (
+                <ArrowRight className="hidden md:block absolute -right-2 top-3 w-3 h-3 text-white/20" />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-auto pt-6 text-center">
+        <p className="text-[10px] text-white/20">AI 智能客服 · 自动化订单 · 多端协作 · 数据驱动</p>
       </div>
     </div>
   );

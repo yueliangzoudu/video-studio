@@ -4,7 +4,7 @@ import Navbar from '@/components/Navbar';
 import AnimeBackground from '@/components/AnimeBackground';
 import { ToastProvider } from '@/components/Toast';
 
-export const metadata: Metadata = { title: 'PPT \u5de5\u4f5c\u5ba4' };
+export const metadata: Metadata = { title: '\u89c6\u9891\u526a\u8f91\u5de5\u4f5c\u5ba4' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
