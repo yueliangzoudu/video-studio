@@ -1,64 +1,53 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080">
-  <defs>
-    <linearGradient id="sky5" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#0b0b2a"/>
-      <stop offset="25%" stop-color="#1a1040"/>
-      <stop offset="50%" stop-color="#3d1e6d"/>
-      <stop offset="75%" stop-color="#7b3fa0"/>
-      <stop offset="100%" stop-color="#c77dff"/>
-    </linearGradient>
-    <radialGradient id="auroraGrad5">
-      <stop offset="0%" stop-color="rgba(0,255,136,0.08)"/>
-      <stop offset="50%" stop-color="rgba(0,200,255,0.05)"/>
-      <stop offset="100%" stop-color="rgba(0,200,255,0)"/>
-    </radialGradient>
-    <filter id="auroraBlur5">
-      <feGaussianBlur stdDeviation="15"/>
-    </filter>
-  </defs>
-  <rect width="1920" height="1080" fill="url(#sky5)"/>
-  <ellipse cx="960" cy="400" rx="600" ry="200" fill="url(#auroraGrad5)" filter="url(#auroraBlur5)"/>
-  <g filter="url(#auroraBlur5)" opacity="0.3">
-    <path d="M0,350 Q200,200 400,350 Q600,500 800,350 Q1000,200 1200,350 Q1400,500 1600,350 Q1800,200 1920,350" stroke="#00ff88" stroke-width="30" fill="none" opacity="0.5"/>
-    <path d="M0,400 Q200,300 400,400 Q600,500 800,400 Q1000,300 1200,400 Q1400,500 1600,400 Q1800,300 1920,400" stroke="#00c8ff" stroke-width="25" fill="none" opacity="0.4"/>
-  </g>
-  <g fill="white" opacity="0.7">
-    <circle cx="100" cy="80" r="2.5"/><circle cx="300" cy="40" r="2"/><circle cx="500" cy="100" r="1.8"/>
-    <circle cx="700" cy="60" r="2.5"/><circle cx="900" cy="30" r="3"/><circle cx="1100" cy="80" r="2"/>
-    <circle cx="1300" cy="45" r="2.5"/><circle cx="1500" cy="90" r="1.8"/><circle cx="1700" cy="50" r="2.2"/>
-    <circle cx="1850" cy="100" r="2"/><circle cx="200" cy="150" r="1.5"/><circle cx="600" cy="130" r="2"/>
-    <circle cx="1000" cy="110" r="1.8"/><circle cx="1400" cy="130" r="1.5"/><circle cx="1800" cy="150" r="2"/>
-    <circle cx="450" cy="180" r="1.3"/><circle cx="850" cy="170" r="1.8"/><circle cx="1250" cy="140" r="2"/>
-    <circle cx="1650" cy="160" r="1.5"/><circle cx="50" cy="200" r="2"/><circle cx="1900" cy="70" r="1.5"/>
-  </g>
-  <g opacity="0.3">
-    <circle cx="200" cy="180" r="3" fill="white">
-      <animate attributeName="opacity" values="0.3;1;0.3" dur="3s" repeatCount="indefinite"/>
-    </circle>
-    <circle cx="800" cy="120" r="2.5" fill="white">
-      <animate attributeName="opacity" values="0.3;1;0.3" dur="2.5s" repeatCount="indefinite"/>
-    </circle>
-    <circle cx="1400" cy="90" r="3.5" fill="white">
-      <animate attributeName="opacity" values="0.3;1;0.3" dur="4s" repeatCount="indefinite"/>
-    </circle>
-    <circle cx="1700" cy="200" r="2" fill="white">
-      <animate attributeName="opacity" values="0.3;1;0.3" dur="3.5s" repeatCount="indefinite"/>
-    </circle>
-  </g>
-  <g opacity="0.06">
-    <ellipse cx="250" cy="930" rx="250" ry="60" fill="#c77dff"/>
-    <ellipse cx="750" cy="990" rx="300" ry="55" fill="#c77dff"/>
-    <ellipse cx="1250" cy="950" rx="240" ry="65" fill="#c77dff"/>
-    <ellipse cx="1750" cy="980" rx="280" ry="50" fill="#c77dff"/>
-  </g>
-  <g opacity="0.04">
-    <ellipse cx="500" cy="1020" rx="200" ry="40" fill="#7b3fa0"/>
-    <ellipse cx="1500" cy="1040" rx="250" ry="45" fill="#7b3fa0"/>
-  </g>
-  <g transform="translate(960, 750)" opacity="0.1">
-    <path d="M0,0 Q-80,-120 -160,-60 Q-100,-40 -80,-100 Q-60,-50 -40,-80 Q-20,-30 0,-50 Q20,-30 40,-80 Q60,-50 80,-100 Q100,-40 160,-60 Q80,-120 0,0Z" fill="#c77dff"/>
-  </g>
-  <g transform="translate(600, 800)" opacity="0.08">
-    <path d="M0,0 Q-60,-90 -120,-45 Q-75,-30 -60,-75 Q-45,-38 -30,-60 Q-15,-23 0,-38 Q15,-23 30,-60 Q45,-38 60,-75 Q75,-30 120,-45 Q60,-90 0,0Z" fill="#c77dff"/>
-  </g>
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+<defs>
+<linearGradient id="g5a" x1="0%" y1="0%" x2="0%" y2="100%">
+<stop offset="0%" stop-color="#0a0a2e"/><stop offset="30%" stop-color="#1a1a4e"/>
+<stop offset="60%" stop-color="#2d2d6e"/><stop offset="100%" stop-color="#e8e8f0"/>
+</linearGradient>
+<filter id="bl5a"><feGaussianBlur stdDeviation="4"/></filter>
+</defs>
+<rect width="1920" height="1080" fill="url(#g5a)"/>
+<g fill="white">
+<circle cx="100" cy="50" r="2"><animate attributeName="opacity" values="0.2;1;0.2" dur="2s" repeatCount="indefinite"/></circle>
+<circle cx="400" cy="80" r="1.8"><animate attributeName="opacity" values="0.2;1;0.2" dur="3s" repeatCount="indefinite"/></circle>
+<circle cx="700" cy="40" r="2.5"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.5s" repeatCount="indefinite"/></circle>
+<circle cx="1000" cy="70" r="2"><animate attributeName="opacity" values="0.2;1;0.2" dur="3.5s" repeatCount="indefinite"/></circle>
+<circle cx="1300" cy="30" r="3"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.8s" repeatCount="indefinite"/></circle>
+<circle cx="1600" cy="60" r="1.5"><animate attributeName="opacity" values="0.2;1;0.2" dur="4s" repeatCount="indefinite"/></circle>
+<circle cx="1800" cy="90" r="2.2"><animate attributeName="opacity" values="0.2;1;0.2" dur="3.2s" repeatCount="indefinite"/></circle>
+</g>
+<g opacity="0.08">
+<ellipse cx="300" cy="920" rx="280" ry="70" fill="white"/>
+<ellipse cx="800" cy="980" rx="350" ry="80" fill="white"/>
+<ellipse cx="1300" cy="950" rx="300" ry="65" fill="white"/>
+<ellipse cx="1800" cy="970" rx="320" ry="75" fill="white"/>
+</g>
+<g opacity="0.06">
+<ellipse cx="550" cy="1000" rx="250" ry="50" fill="#2d2d6e"/>
+<ellipse cx="1500" cy="1030" rx="300" ry="55" fill="#2d2d6e"/>
+</g>
+<g opacity="0.85">
+<path d="M1450,740 Q1440,700 1430,660 Q1425,630 1415,610 Q1405,590 1395,580 Q1385,575 1380,580 Q1375,590 1370,605 Q1365,620 1370,640 Q1375,660 1380,690 Q1390,720 1400,740Z" fill="#0a0a2e"/>
+<ellipse cx="1400" cy="560" rx="15" ry="19" fill="#0a0a2e"/>
+<path d="M1390,540 Q1380,535 1375,548 Q1370,560 1375,570" fill="#0a0a2e"/>
+<path d="M1410,540 Q1420,535 1425,548 Q1430,560 1425,570" fill="#0a0a2e"/>
+<path d="M1385,740 Q1380,760 1375,775 Q1370,785 1368,788 L1365,785 Q1370,775 1375,760" fill="#0a0a2e"/>
+<path d="M1400,740 Q1405,760 1410,775 Q1413,785 1415,788 L1418,785 Q1413,775 1408,760" fill="#0a0a2e"/>
+<path d="M1385,610 Q1365,620 1350,640 Q1340,655 1345,670" stroke="#0a0a2e" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<path d="M1400,555 Q1420,545 1440,545 Q1455,545 1465,555 Q1470,565 1465,570" stroke="#0a0a2e" stroke-width="3" fill="none"/>
+</g>
+<g fill="white" opacity="0.6">
+<circle cx="300" cy="200" r="3"><animate attributeName="cy" values="200;220;200" dur="8s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0.2;0.6" dur="8s" repeatCount="indefinite"/></circle>
+<circle cx="600" cy="150" r="2.5"><animate attributeName="cy" values="150;180;150" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0.2;0.6" dur="10s" repeatCount="indefinite"/></circle>
+<circle cx="900" cy="180" r="3.5"><animate attributeName="cy" values="180;210;180" dur="7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0.1;0.5" dur="7s" repeatCount="indefinite"/></circle>
+<circle cx="1200" cy="120" r="2"><animate attributeName="cy" values="120;150;120" dur="11s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0.2;0.6" dur="11s" repeatCount="indefinite"/></circle>
+<circle cx="1500" cy="160" r="3"><animate attributeName="cy" values="160;190;160" dur="9s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0.1;0.5" dur="9s" repeatCount="indefinite"/></circle>
+<circle cx="1700" cy="140" r="2.5"><animate attributeName="cy" values="140;170;140" dur="6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.6;0.2;0.6" dur="6s" repeatCount="indefinite"/></circle>
+<circle cx="350" cy="250" r="2"><animate attributeName="cy" values="250;280;250" dur="12s" repeatCount="indefinite"/></circle>
+<circle cx="1400" cy="220" r="3"><animate attributeName="cy" values="220;260;220" dur="8.5s" repeatCount="indefinite"/></circle>
+</g>
+<g opacity="0.15">
+<path d="M1400,830 Q1390,850 1380,860 Q1370,870 1360,875" stroke="white" stroke-width="1.5" fill="none"/>
+<path d="M1360,875 Q1380,880 1400,870 Q1420,860 1430,840" stroke="white" stroke-width="1" fill="none"/>
+</g>
 </svg>

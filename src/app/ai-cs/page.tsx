@@ -1,6 +1,7 @@
 ﻿'use client';
 import { useState } from 'react';
 import { Bot, Calculator, FileText, Send, CheckCircle, Sparkles, MessageSquare } from 'lucide-react';
+import { useToast } from '@/components/Toast';;
 
 const priceRules: Record<string, { base: number; pages: Record<string, number> }> = {
   '\u6bd5\u4e1a\u7b54\u8fa9': { base: 79, pages: { '10-15': 0, '16-20': 10, '21-30': 25, '31+': 40 } },
@@ -37,6 +38,7 @@ interface FormData {
 }
 
 export default function AICustomerServicePage() {
+  const { addToast } = useToast();
   const [step, setStep] = useState<'chat' | 'form' | 'quote' | 'done'>('chat');
   const [form, setForm] = useState<FormData>({
     pptType: '', pages: '10-15', style: '', deadline: '',
@@ -65,9 +67,12 @@ export default function AICustomerServicePage() {
   const handleFormSubmit = () => {
     if (!form.pptType || !form.style || !form.deadline) return;
     setStep('quote');
+    addToast('info', '\\u62a5\\u4ef7\\u5df2\\u751f\\u6210\\uff0c\\u8bf7\\u786e\\u8ba4');
   };
 
-  const handleConfirm = () => { setStep('done'); };
+  const handleConfirm = () => { setStep('done');
+    addToast('success', '\\u8ba2\\u5355\\u5df2\\u521b\\u5efa\\uff0c\\u5df2\\u8fdb\\u5165\\u540e\\u53f0\\u5f85\\u6d3e\\u5355');
+  };
 
   const handleReset = () => {
     setStep('chat');
