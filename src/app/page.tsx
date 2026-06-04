@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Play, Users, Shield, Bot, ArrowRight, Zap, CheckCircle, Smartphone } from 'lucide-react';
+import { getStats } from '@/lib/store';
 
 const steps = [
   { icon: Smartphone, label: '闲鱼客户', desc: '发送视频需求', color: 'text-orange-300', bg: 'bg-orange-500/10' },
@@ -18,13 +19,26 @@ export default function HomePage() {
 
   useEffect(() => {
     setLoaded(true);
-    const t = setInterval(() => {
-      setStats(prev => {
-        if (prev.orders < 128) return { orders: prev.orders + 1, income: prev.income + 85, editors: prev.editors + (prev.editors < 6 ? 1 : 0) };
-        return prev;
-      });
-    }, 60);
-    return () => clearInterval(t);
+    // Load real data
+    const data = getStats();
+    const edCount = 4; // from default editors
+    // Animate up to real values
+    const targetOrders = data.monthOrders;
+    const targetIncome = data.totalIncome;
+    let currentOrders = 0;
+    let currentIncome = 0;
+    const steps = Math.max(targetOrders, 20);
+    let step = 0;
+    const interval = setInterval(() => {
+      step++;
+      currentOrders = Math.min(Math.floor(targetOrders * step / steps), targetOrders);
+      currentIncome = Math.min(Math.floor(targetIncome * step / steps), targetIncome);
+      setStats({ orders: currentOrders, income: currentIncome, editors: Math.min(Math.floor(edCount * step / steps), edCount) });
+      if (currentOrders >= targetOrders && currentIncome >= targetIncome) {
+        clearInterval(interval);
+      }
+    }, 40);
+    return () => clearInterval(interval);
   }, []);
 
   return (

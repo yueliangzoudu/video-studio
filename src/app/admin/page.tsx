@@ -1,274 +1,272 @@
 ﻿'use client';
-import { useState } from 'react';
-import { BarChart3, FileText, DollarSign, Users, Package, CheckCircle, Clock, Eye, Download, TrendingUp, TrendingDown, AlertCircle, ChevronRight } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { BarChart3, FileText, DollarSign, Users, Package, CheckCircle, Clock, Eye, Download, TrendingUp, TrendingDown, AlertCircle, Search, Filter, UserCheck, Shield, X } from 'lucide-react';
+import { getStats, getEditors, updateOrder, addMessage } from '@/lib/store';
 
-interface OrderItem {
-  id: string; client: string; type: string; pages: string; price: number; status: number; deadline: string;
-}
+const statuses = ['待接单', '制作中', '待审核', '已交付'];
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<'dashboard' | 'orders' | 'finance'>('dashboard');
-  const statuses = ['\u5f85\u63a5\u5355', '\u5236\u4f5c\u4e2d', '\u5f85\u5ba1\u6838', '\u5df2\u4ea4\u4ed8'];
+  const [tab, setTab] = useState<'dashboard' | 'orders' | 'finance' | 'editors' | 'disputes'>('dashboard');
+  const [stats, setStats] = useState(getStats());
+  const [editors, setEditors] = useState(getEditors());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<number | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
 
-  const allOrders: OrderItem[] = [
-    { id: '#P024', client: '\u5c0f\u674e', type: '\u6bd5\u4e1a\u7b54\u8fa9PPT', pages: '20\u9875', price: 129, status: 0, deadline: '2026-06-05' },
-    { id: '#P018', client: '\u5c0f\u738b', type: '\u6bd5\u4e1a\u7b54\u8fa9PPT', pages: '15\u9875', price: 109, status: 1, deadline: '2026-06-03' },
-    { id: '#P020', client: '\u674e\u5973\u58eb', type: '\u5546\u4e1a\u8ba1\u5212\u4e66', pages: '25\u9875', price: 280, status: 2, deadline: '2026-06-04' },
-    { id: '#P021', client: '\u5f20\u5148\u751f', type: '\u5de5\u4f5c\u603b\u7ed3PPT', pages: '12\u9875', price: 89, status: 1, deadline: '2026-06-03' },
-    { id: '#P022', client: '\u6768\u5148\u751f', type: '\u4ea7\u54c1\u4ecb\u7ecdPPT', pages: '18\u9875', price: 159, status: 1, deadline: '2026-06-05' },
-    { id: '#P025', client: '\u674e\u5973\u58eb', type: '\u5546\u4e1a\u8ba1\u5212\u4e66', pages: '30\u9875', price: 199, status: 0, deadline: '2026-06-06' },
-    { id: '#P026', client: '\u5f20\u5148\u751f', type: '\u5de5\u4f5c\u603b\u7ed3PPT', pages: '10\u9875', price: 79, status: 0, deadline: '2026-06-04' },
-    { id: '#P027', client: '\u738b\u5973\u58eb', type: '\u4ea7\u54c1\u4ecb\u7ecdPPT', pages: '22\u9875', price: 169, status: 0, deadline: '2026-06-07' },
-  ];
+  // Refresh data periodically
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setStats(getStats());
+      setEditors(getEditors());
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const todayOrders = allOrders.filter(o => o.status === 0).length;
-  const monthOrders = allOrders.length;
-  const monthIncome = allOrders.reduce((s, o) => s + o.price, 0);
-  const editorCount = 4;
-  const profit = monthIncome - editorCount * 40 * monthOrders / allOrders.length;
-  const avgPrice = Math.round(monthIncome / monthOrders);
+  const filteredOrders = stats.allOrders.filter(o => {
+    if (statusFilter !== null && o.status !== statusFilter) return false;
+    if (searchQuery && !o.id.includes(searchQuery) && !o.client.includes(searchQuery)) return false;
+    return true;
+  });
 
-  const dailyData = [
-    { day: '5/28', orders: 3, income: 357 },
-    { day: '5/29', orders: 2, income: 218 },
-    { day: '5/30', orders: 4, income: 516 },
-    { day: '5/31', orders: 1, income: 89 },
-    { day: '6/1', orders: 3, income: 387 },
-    { day: '6/2', orders: 5, income: 637 },
-    { day: '6/3', orders: 4, income: 516 },
-  ];
+  const disputeOrders: any[] = stats.allOrders.filter((o: any) => o.disputed);
 
-  const maxIncome = Math.max(...dailyData.map(d => d.income));
-  const maxOrders = Math.max(...dailyData.map(d => d.orders));
+  const maxIncome = Math.max(...stats.allOrders.filter(o => o.status === 3).reduce((acc: any, o: any) => {
+    const day = o.deliveredAt || o.createdAt.slice(0, 10);
+    const existing = acc.find((a: any) => a.day === day);
+    if (existing) existing.income += o.price;
+    else acc.push({ day, income: o.price, orders: 1 });
+    return acc;
+  }, [] as any[]).map((d: any) => d.income), 0);
+
+  const dailyStats = stats.allOrders.reduce((acc: any, o) => {
+    const day = (o.deliveredAt || o.createdAt).slice(0, 10);
+    if (!acc[day]) acc[day] = { orders: 0, income: 0 };
+    acc[day].orders++;
+    if (o.status === 3) acc[day].income += o.price;
+    return acc;
+  }, {} as Record<string, { orders: number; income: number }>);
+
+  const dailyData: {day:string;orders:number;income:number}[] = Object.entries(dailyStats).slice(-7).map(([day, d]: [string, any]) => ({ day, orders: d.orders, income: d.income }));
+  const maxChartIncome = dailyData.length ? Math.max(...dailyData.map(d => d.income)) : 1;
+
+  const profit = stats.totalIncome - editors.filter(e => e.active).reduce((s, e) => s + e.monthIncome * 0.4, 0);
 
   return (
     <div className="min-h-screen bg-black/50 text-white">
       <div className="max-w-7xl mx-auto p-4 md:p-6">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-pink-400" /> \u7ba1\u7406\u540e\u53f0
+            <BarChart3 className="w-6 h-6 text-pink-400" /> 管理后台
           </h1>
-          <span className="text-xs text-white/30 bg-white/5 px-3 py-1.5 rounded-full">\u6570\u636e\u5df2\u66f4\u65b0: 2026-06-03</span>
+          <span className="text-xs text-white/30 bg-white/5 px-3 py-1.5 rounded-full">实时数据</span>
         </div>
 
-        <div className="flex gap-2 mb-6">
+        {/* Tabs */}
+        <div className="flex gap-2 mb-6 flex-wrap">
           {([
-            { key: 'dashboard', label: '\u6570\u636e\u770b\u677f' },
-            { key: 'orders', label: '\u8ba2\u5355\u7ba1\u7406' },
-            { key: 'finance', label: '\u8d22\u52a1\u7edf\u8ba1' },
+            { key: 'dashboard', label: '数据看板', icon: BarChart3 },
+            { key: 'orders', label: '订单管理', icon: Package },
+            { key: 'finance', label: '财务统计', icon: DollarSign },
+            { key: 'editors', label: '兼职管理', icon: Users },
+            { key: 'disputes', label: '纠纷处理', icon: AlertCircle },
           ] as const).map(t => (
             <button key={t.key} onClick={() => setTab(t.key as typeof tab)}
-              className={'px-4 py-2 rounded-lg text-sm font-medium transition-all ' +
+              className={'px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5 ' +
                 (tab === t.key ? 'bg-pink-500 text-white shadow-lg shadow-pink-500/20' : 'bg-white/10 text-white/60 hover:text-white')}>
-              {t.label}
+              <t.icon className="w-4 h-4" /> {t.label}
+              {t.key === 'disputes' && disputeOrders.length > 0 && <span className="ml-1 px-1.5 py-0.5 bg-red-500 text-white text-[10px] rounded-full">{disputeOrders.length}</span>}
             </button>
           ))}
         </div>
 
+        {/* ==================== Dashboard ==================== */}
         {tab === 'dashboard' && (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
               <div className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 rounded-xl p-4 border border-blue-500/10">
-                <p className="text-xs text-blue-300/60 mb-1"><FileText className="w-3 h-3 inline mr-1" />\u4eca\u65e5\u8ba2\u5355</p>
-                <p className="text-2xl font-bold text-blue-400">{todayOrders}</p>
-                <p className="text-xs text-blue-400/60 mt-0.5 flex items-center gap-1"><TrendingUp className="w-3 h-3" />+33%</p>
+                <p className="text-xs text-blue-300/60 mb-1"><FileText className="w-3 h-3 inline mr-1" />今日订单</p>
+                <p className="text-2xl font-bold text-blue-400">{stats.pending}</p>
+                <p className="text-xs text-blue-400/60 mt-0.5">待派单</p>
               </div>
               <div className="bg-gradient-to-br from-green-500/10 to-green-600/5 rounded-xl p-4 border border-green-500/10">
-                <p className="text-xs text-green-300/60 mb-1"><Package className="w-3 h-3 inline mr-1" />\u672c\u6708\u8ba2\u5355</p>
-                <p className="text-2xl font-bold text-green-400">{monthOrders}</p>
-                <p className="text-xs text-green-400/60 mt-0.5">\u5355</p>
+                <p className="text-xs text-green-300/60 mb-1"><Package className="w-3 h-3 inline mr-1" />本月订单</p>
+                <p className="text-2xl font-bold text-green-400">{stats.monthOrders}</p>
+                <p className="text-xs text-green-400/60 mt-0.5">单</p>
               </div>
-              <div className="bg-gradient-to-br from-pink-500/10 to-purple-500/5 rounded-xl p-4 border border-pink-500/10">
-                <p className="text-xs text-pink-300/60 mb-1"><DollarSign className="w-3 h-3 inline mr-1" />\u672c\u6708\u6536\u5165</p>
-                <p className="text-2xl font-bold text-pink-400">\u00a5{monthIncome}</p>
-                <p className="text-xs text-pink-400/60 mt-0.5">\u5e73\u5747 \u00a5{avgPrice}/\u5355</p>
+              <div className="bg-gradient-to-br from-pink-500/10 to-purple-600/5 rounded-xl p-4 border border-pink-500/10">
+                <p className="text-xs text-pink-300/60 mb-1"><DollarSign className="w-3 h-3 inline mr-1" />本月收入</p>
+                <p className="text-2xl font-bold text-pink-400">¥{stats.totalIncome}</p>
+                <p className="text-xs text-pink-400/60 mt-0.5">营业额</p>
               </div>
-              <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 rounded-xl p-4 border border-purple-500/10">
-                <p className="text-xs text-purple-300/60 mb-1"><Users className="w-3 h-3 inline mr-1" />\u517c\u804c\u4eba\u6570</p>
-                <p className="text-2xl font-bold text-purple-400">{editorCount}</p>
-                <p className="text-xs text-purple-400/60 mt-0.5">\u4eba</p>
+              <div className="bg-gradient-to-br from-cyan-500/10 to-teal-600/5 rounded-xl p-4 border border-cyan-500/10">
+                <p className="text-xs text-cyan-300/60 mb-1"><Users className="w-3 h-3 inline mr-1" />活跃兼职</p>
+                <p className="text-2xl font-bold text-cyan-400">{editors.filter(e => e.active).length}</p>
+                <p className="text-xs text-cyan-400/60 mt-0.5">人</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
               <div className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5">
-                <h3 className="text-sm font-semibold mb-4 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-green-400" />\u8fd1\u671f\u6536\u5165\u8d8b\u52bf</h3>
-                <div className="flex items-end gap-2 h-32">
-                  {dailyData.map((d, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <span className="text-xs text-white/30">{d.income}</span>
-                      <div className="w-full bg-white/5 rounded-t-sm relative" style={{ height: '100px' }}>
-                        <div className="absolute bottom-0 w-full bg-gradient-to-t from-pink-500 to-purple-500 rounded-t-sm transition-all"
-                          style={{ height: (d.income / maxIncome) * 100 + '%' }} />
-                      </div>
-                      <span className="text-xs text-white/40">{d.day.slice(3)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5">
-                <h3 className="text-sm font-semibold mb-4 flex items-center gap-2"><Package className="w-4 h-4 text-blue-400" />\u8ba2\u5355\u72b6\u6001\u5206\u5e03</h3>
+                <h3 className="text-sm font-semibold mb-3">订单状态分布</h3>
                 <div className="space-y-3">
                   {statuses.map((s, i) => {
-                    const count = allOrders.filter(o => o.status === i).length;
-                    const pct = Math.round(count / allOrders.length * 100);
-                    const colors = ['bg-yellow-400', 'bg-blue-400', 'bg-purple-400', 'bg-green-400'];
+                    const count = [stats.pending, stats.inProgress, stats.review, stats.delivered][i];
+                    const pct = stats.monthOrders ? Math.round(count / stats.monthOrders * 100) : 0;
+                    const colors = ['bg-blue-500', 'bg-pink-500', 'bg-purple-500', 'bg-green-500'];
                     return (
                       <div key={i}>
-                        <div className="flex justify-between text-sm mb-1">
+                        <div className="flex justify-between text-xs mb-1">
                           <span className="text-white/60">{s}</span>
-                          <span className="text-white/40">{count}\u5355 ({pct}%)</span>
+                          <span className="text-white/80">{count}单 ({pct}%)</span>
                         </div>
-                        <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
-                          <div className={'h-full rounded-full ' + colors[i]} style={{ width: pct + '%' }} />
+                        <div className="w-full h-2 bg-white/5 rounded-full">
+                          <div className={'h-full rounded-full transition-all ' + colors[i]} style={{ width: pct + '%' }} />
                         </div>
                       </div>
                     );
                   })}
                 </div>
               </div>
-            </div>
 
-            <div className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-sm font-semibold flex items-center gap-2"><Clock className="w-4 h-4 text-pink-400" />\u6700\u65b0\u8ba2\u5355</h3>
-                <button onClick={() => setTab('orders')} className="text-xs text-pink-300 hover:text-pink-200 flex items-center gap-1">\u67e5\u770b\u5168\u90e8 <ChevronRight className="w-3 h-3" /></button>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-white/40 border-b border-white/5">
-                      <th className="text-left py-2 font-normal">\u8ba2\u5355\u53f7</th>
-                      <th className="text-left py-2 font-normal">\u5ba2\u6237</th>
-                      <th className="text-left py-2 font-normal">\u7c7b\u578b</th>
-                      <th className="text-right py-2 font-normal">\u91d1\u989d</th>
-                      <th className="text-right py-2 font-normal">\u72b6\u6001</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {allOrders.slice(0, 5).map(o => (
-                      <tr key={o.id} className="border-b border-white/5 hover:bg-white/5">
-                        <td className="py-2.5 text-white/60">{o.id}</td>
-                        <td className="py-2.5">{o.client}</td>
-                        <td className="py-2.5 text-white/60">{o.type}</td>
-                        <td className="py-2.5 text-right text-pink-300">\u00a5{o.price}</td>
-                        <td className="py-2.5 text-right">
-                          <span className={'px-2 py-0.5 rounded text-xs ' + [
-                            'bg-yellow-500/20 text-yellow-300',
-                            'bg-blue-500/20 text-blue-300',
-                            'bg-purple-500/20 text-purple-300',
-                            'bg-green-500/20 text-green-300'
-                          ][o.status]}>{statuses[o.status]}</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5 md:col-span-2">
+                <h3 className="text-sm font-semibold mb-3">近7日收入趋势</h3>
+                <div className="flex items-end gap-2 h-32">
+                  {dailyData.map((d, i) => (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                      <span className="text-xs text-pink-300 font-medium">¥{d.income}</span>
+                      <div className="w-full bg-white/5 rounded-t-lg relative" style={{ height: '100%' }}>
+                        <div className="absolute bottom-0 w-full bg-gradient-to-t from-pink-500 to-purple-500 rounded-t-lg transition-all"
+                          style={{ height: maxChartIncome > 0 ? (d.income / maxChartIncome) * 100 + '%' : '0%' }} />
+                      </div>
+                      <span className="text-[10px] text-white/30">{d.day.slice(5)}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </>
         )}
 
+        {/* ==================== Orders ==================== */}
         {tab === 'orders' && (
-          <div className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5">
-            <h3 className="text-sm font-semibold mb-4">\u5168\u90e8\u8ba2\u5355\u5217\u8868</h3>
+          <div className="bg-white/10 rounded-xl backdrop-blur-sm border border-white/5">
+            <div className="p-4 border-b border-white/5 flex flex-wrap gap-2 items-center">
+              <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                <Search className="w-4 h-4 text-white/30" />
+                <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="搜索订单号或客户名..." className="bg-white/5 rounded-lg px-3 py-1.5 text-sm outline-none flex-1" />
+              </div>
+              <div className="flex gap-1">
+                <button onClick={() => setStatusFilter(null)}
+                  className={'px-2 py-1 rounded text-xs ' + (statusFilter === null ? 'bg-pink-500 text-white' : 'bg-white/10 text-white/60')}>全部</button>
+                {statuses.map((s, i) => (
+                  <button key={i} onClick={() => setStatusFilter(i)}
+                    className={'px-2 py-1 rounded text-xs ' + (statusFilter === i ? 'bg-pink-500 text-white' : 'bg-white/10 text-white/60')}>{s}</button>
+                ))}
+              </div>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-white/40 border-b border-white/5">
-                    <th className="text-left py-2 font-normal">\u8ba2\u5355\u53f7</th>
-                    <th className="text-left py-2 font-normal">\u5ba2\u6237</th>
-                    <th className="text-left py-2 font-normal">\u7c7b\u578b</th>
-                    <th className="text-left py-2 font-normal">\u9875\u6570</th>
-                    <th className="text-left py-2 font-normal">\u622a\u6b62</th>
-                    <th className="text-right py-2 font-normal">\u91d1\u989d</th>
-                    <th className="text-right py-2 font-normal">\u72b6\u6001</th>
-                    <th className="text-right py-2 font-normal">\u64cd\u4f5c</th>
+                    <th className="text-left py-3 px-4 font-normal">订单号</th>
+                    <th className="text-left py-3 px-4 font-normal">客户</th>
+                    <th className="text-left py-3 px-4 font-normal">类型</th>
+                    <th className="text-left py-3 px-4 font-normal">状态</th>
+                    <th className="text-right py-3 px-4 font-normal">金额</th>
+                    <th className="text-right py-3 px-4 font-normal">操作</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {allOrders.map(o => (
-                    <tr key={o.id} className="border-b border-white/5 hover:bg-white/5">
-                      <td className="py-3 text-white/60">{o.id}</td>
-                      <td className="py-3">{o.client}</td>
-                      <td className="py-3 text-white/60">{o.type}</td>
-                      <td className="py-3 text-white/60">{o.pages}</td>
-                      <td className="py-3 text-white/60">{o.deadline}</td>
-                      <td className="py-3 text-right text-pink-300">\u00a5{o.price}</td>
-                      <td className="py-3 text-right">
-                        <span className={'px-2 py-0.5 rounded text-xs ' + [
-                          'bg-yellow-500/20 text-yellow-300',
-                          'bg-blue-500/20 text-blue-300',
-                          'bg-purple-500/20 text-purple-300',
-                          'bg-green-500/20 text-green-300'
-                        ][o.status]}>{statuses[o.status]}</span>
+                  {filteredOrders.map((o, i) => (
+                    <tr key={i} className={'border-b border-white/5 hover:bg-white/5 cursor-pointer ' + (o.disputed ? 'bg-red-500/5' : '')}
+                      onClick={() => setSelectedOrder(o)}>
+                      <td className="py-3 px-4">{o.id}</td>
+                      <td className="py-3 px-4">{o.client}</td>
+                      <td className="py-3 px-4">{o.vtype} ({o.duration})</td>
+                      <td className="py-3 px-4">
+                        <span className={'px-2 py-0.5 rounded text-xs ' + (
+                          o.status === 0 ? 'bg-blue-500/20 text-blue-300' :
+                          o.status === 1 ? 'bg-pink-500/20 text-pink-300' :
+                          o.status === 2 ? 'bg-purple-500/20 text-purple-300' :
+                          'bg-green-500/20 text-green-300')}>{statuses[o.status]}</span>
+                        {o.disputed && <span className="ml-1 px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">纠纷</span>}
                       </td>
-                      <td className="py-3 text-right">
-                        <button className="text-xs text-pink-300 hover:text-pink-200 px-2 py-1 rounded hover:bg-pink-500/10">\u7f16\u8f91</button>
+                      <td className="py-3 px-4 text-right text-pink-300">¥{o.price}</td>
+                      <td className="py-3 px-4 text-right">
+                        <button onClick={(e) => { e.stopPropagation(); setSelectedOrder(o); }}
+                          className="px-2 py-1 bg-white/10 rounded text-xs hover:bg-white/20"><Eye className="w-3 h-3 inline mr-1" />详情</button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {filteredOrders.length === 0 && (
+                <div className="text-center py-12 text-white/30">
+                  <Package className="w-10 h-10 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">暂无匹配订单</p>
+                </div>
+              )}
             </div>
           </div>
         )}
 
+        {/* ==================== Finance ==================== */}
         {tab === 'finance' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5 space-y-4">
-              <h3 className="text-sm font-semibold flex items-center gap-2"><DollarSign className="w-4 h-4 text-pink-400" />\u6536\u5165\u6982\u89c8</h3>
+              <h3 className="text-sm font-semibold flex items-center gap-2"><DollarSign className="w-4 h-4 text-pink-400" />收入概览</h3>
               <div className="grid grid-cols-2 gap-3">
                 <div className="bg-green-500/5 rounded-lg p-3 border border-green-500/10">
-                  <p className="text-xs text-green-300/60">\u672c\u6708\u8425\u4e1a\u989d</p>
-                  <p className="text-xl font-bold text-green-400">\u00a5{monthIncome}</p>
+                  <p className="text-xs text-green-300/60">本月营业额</p>
+                  <p className="text-xl font-bold text-green-400">¥{stats.totalIncome}</p>
                 </div>
                 <div className="bg-red-500/5 rounded-lg p-3 border border-red-500/10">
-                  <p className="text-xs text-red-300/60">\u517c\u804c\u6210\u672c</p>
-                  <p className="text-xl font-bold text-red-400">\u00a5{monthIncome - Math.round(profit)}</p>
+                  <p className="text-xs text-red-300/60">兼职成本</p>
+                  <p className="text-xl font-bold text-red-400">¥{stats.totalIncome - Math.round(profit)}</p>
                 </div>
                 <div className="bg-blue-500/5 rounded-lg p-3 border border-blue-500/10">
-                  <p className="text-xs text-blue-300/60">\u6d01\u5229\u6da6</p>
-                  <p className="text-xl font-bold text-blue-400">\u00a5{Math.round(profit)}</p>
+                  <p className="text-xs text-blue-300/60">净利润</p>
+                  <p className="text-xl font-bold text-blue-400">¥{Math.round(profit)}</p>
                 </div>
                 <div className="bg-purple-500/5 rounded-lg p-3 border border-purple-500/10">
-                  <p className="text-xs text-purple-300/60">\u5229\u6da6\u7387</p>
-                  <p className="text-xl font-bold text-purple-400">{Math.round(profit / monthIncome * 100)}%</p>
+                  <p className="text-xs text-purple-300/60">利润率</p>
+                  <p className="text-xl font-bold text-purple-400">{stats.totalIncome > 0 ? Math.round(profit / stats.totalIncome * 100) : 0}%</p>
                 </div>
               </div>
             </div>
             <div className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5">
-              <h3 className="text-sm font-semibold mb-4 flex items-center gap-2"><TrendingDown className="w-4 h-4 text-red-400" />\u6210\u672c\u5206\u6790</h3>
+              <h3 className="text-sm font-semibold mb-4 flex items-center gap-2"><TrendingDown className="w-4 h-4 text-red-400" />成本分析</h3>
               <div className="space-y-4">
                 <div>
                   <div className="flex justify-between text-sm mb-1">
-                    <span className="text-white/60">\u517c\u804c\u62bd\u6210 (40%)</span>
-                    <span className="text-red-300">\u00a5{monthIncome - Math.round(profit)}</span>
+                    <span className="text-white/60">兼职抽成 (40%)</span>
+                    <span className="text-red-300">¥{stats.totalIncome - Math.round(profit)}</span>
                   </div>
-                  <div className="w-full h-2 bg-white/5 rounded-full"><div className="bg-red-500 h-full rounded-full" style={{width:'40%'}} /></div>
+                  <div className="w-full h-2 bg-white/5 rounded-full"><div className="bg-red-500 h-full rounded-full" style={{ width: '40%' }} /></div>
                 </div>
                 <div>
                   <div className="flex justify-between text-sm mb-1">
-                    <span className="text-white/60">\u5e73\u53f0\u7eaf\u5229\u6da6 (60%)</span>
-                    <span className="text-blue-300">\u00a5{Math.round(profit)}</span>
+                    <span className="text-white/60">平台纯利润 (60%)</span>
+                    <span className="text-blue-300">¥{Math.round(profit)}</span>
                   </div>
-                  <div className="w-full h-2 bg-white/5 rounded-full"><div className="bg-blue-500 h-full rounded-full" style={{width:'60%'}} /></div>
+                  <div className="w-full h-2 bg-white/5 rounded-full"><div className="bg-blue-500 h-full rounded-full" style={{ width: '60%' }} /></div>
                 </div>
                 <div className="pt-2 border-t border-white/5">
-                  <p className="text-xs text-white/30">\u5e73\u5747\u6bcf\u5355\u6210\u672c: \u00a5{Math.round((monthIncome - profit) / monthOrders)} | \u5e73\u5747\u6bcf\u5355\u5229\u6da6: \u00a5{Math.round(profit / monthOrders)}</p>
+                  <p className="text-xs text-white/30">平均每单: ¥{stats.monthOrders > 0 ? Math.round(stats.totalIncome / stats.monthOrders) : 0} | 总订单: {stats.monthOrders}</p>
                 </div>
               </div>
             </div>
             <div className="md:col-span-2 bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5">
-              <h3 className="text-sm font-semibold mb-4 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-green-400" />\u8fd1\u671f\u6536\u5165\u8d8b\u52bf</h3>
+              <h3 className="text-sm font-semibold mb-4 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-green-400" />近期收入趋势</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-white/40 border-b border-white/5">
-                      <th className="text-left py-2 font-normal">\u65e5\u671f</th>
-                      <th className="text-left py-2 font-normal">\u8ba2\u5355\u6570</th>
-                      <th className="text-right py-2 font-normal">\u6536\u5165</th>
-                      <th className="text-right py-2 font-normal">\u5355\u4ef7</th>
+                      <th className="text-left py-2 font-normal">日期</th>
+                      <th className="text-left py-2 font-normal">订单数</th>
+                      <th className="text-right py-2 font-normal">收入</th>
+                      <th className="text-right py-2 font-normal">单均价</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -276,8 +274,8 @@ export default function AdminPage() {
                       <tr key={i} className="border-b border-white/5">
                         <td className="py-2.5">{d.day}</td>
                         <td className="py-2.5">{d.orders}</td>
-                        <td className="py-2.5 text-right text-pink-300">\u00a5{d.income}</td>
-                        <td className="py-2.5 text-right text-white/60">\u00a5{Math.round(d.income / d.orders)}</td>
+                        <td className="py-2.5 text-right text-pink-300">¥{d.income}</td>
+                        <td className="py-2.5 text-right text-white/60">¥{d.orders > 0 ? Math.round(d.income / d.orders) : 0}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -286,7 +284,140 @@ export default function AdminPage() {
             </div>
           </div>
         )}
+
+        {/* ==================== Editors ==================== */}
+        {tab === 'editors' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {editors.map((e, i) => (
+              <div key={i} className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-white/5">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className={'w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold ' +
+                      (e.active ? 'bg-pink-500/20 text-pink-300' : 'bg-white/5 text-white/30')}>
+                      {e.name.charAt(0)}
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">{e.name}</p>
+                      <p className="text-xs text-white/40">ID: {e.id}</p>
+                    </div>
+                  </div>
+                  <span className={'px-2 py-0.5 rounded text-xs ' + (e.active ? 'bg-green-500/20 text-green-300' : 'bg-white/10 text-white/30')}>
+                    {e.active ? '活跃' : '不活跃'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="bg-white/5 rounded-lg p-2">
+                    <p className="text-lg font-bold text-green-400">{e.completedOrders}</p>
+                    <p className="text-[10px] text-white/40">完成单</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-2">
+                    <p className="text-lg font-bold text-pink-400">¥{e.monthIncome}</p>
+                    <p className="text-[10px] text-white/40">收入</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-2">
+                    <p className="text-lg font-bold text-cyan-400">{e.rating}</p>
+                    <p className="text-[10px] text-white/40">评分</p>
+                  </div>
+                </div>
+                <p className="text-xs text-white/30 mt-2">加入时间: {e.joinedAt}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ==================== Disputes ==================== */}
+        {tab === 'disputes' && (
+          <div className="space-y-3">
+            {disputeOrders.length > 0 ? disputeOrders.map((o, i) => (
+              <div key={i} className="bg-white/10 rounded-xl p-5 backdrop-blur-sm border border-red-500/20">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5 text-red-400" />
+                    <h3 className="font-semibold">{o.id} - {o.client}</h3>
+                  </div>
+                  <span className="px-2 py-0.5 bg-orange-500/20 text-orange-300 rounded text-xs">待处理</span>
+                </div>
+                <div className="bg-white/5 rounded-lg p-3 mb-3">
+                  <p className="text-xs text-white/40 mb-1">纠纷原因</p>
+                  <p className="text-sm">{o.disputeReason}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => {
+                    addMessage({ orderId: o.id, role: 'system', text: '仲裁结果：已协商解决，订单继续制作' });
+                    updateOrder(o.id, { disputed: false });
+                    setStats(getStats());
+                  }} className="px-4 py-2 bg-green-500/20 text-green-300 rounded-lg text-xs hover:bg-green-500/30">
+                    <CheckCircle className="w-3 h-3 inline mr-1" />协商解决
+                  </button>
+                  <button onClick={() => {
+                    addMessage({ orderId: o.id, role: 'system', text: '仲裁结果：已退款处理，订单已取消' });
+                    updateOrder(o.id, { disputed: false, status: 0, disputeStatus: 'resolved' });
+                    setStats(getStats());
+                  }} className="px-4 py-2 bg-red-500/20 text-red-300 rounded-lg text-xs hover:bg-red-500/30">
+                    <X className="w-3 h-3 inline mr-1" />退款处理
+                  </button>
+                  <button onClick={() => setSelectedOrder(o)} className="px-4 py-2 bg-white/10 rounded-lg text-xs hover:bg-white/20">
+                    <Eye className="w-3 h-3 inline mr-1" />查看详情
+                  </button>
+                </div>
+              </div>
+            )) : (
+              <div className="text-center py-16 text-white/30">
+                <Shield className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p className="text-sm">暂无纠纷订单</p>
+                <p className="text-xs text-white/20 mt-1">所有订单运行正常</p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* Order Detail Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={() => setSelectedOrder(null)}>
+          <div className="bg-gray-900 rounded-2xl p-5 max-w-md w-full mx-4 border border-white/10" onClick={e => e.stopPropagation()}>
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-semibold">{selectedOrder.id}</h3>
+              <button onClick={() => setSelectedOrder(null)}><X className="w-4 h-4 text-white/40" /></button>
+            </div>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between"><span className="text-white/40">客户</span><span>{selectedOrder.client}</span></div>
+              <div className="flex justify-between"><span className="text-white/40">类型</span><span>{selectedOrder.vtype} ({selectedOrder.duration})</span></div>
+              <div className="flex justify-between"><span className="text-white/40">风格</span><span>{selectedOrder.style}</span></div>
+              <div className="flex justify-between"><span className="text-white/40">状态</span><span className={'px-2 py-0.5 rounded text-xs ' + (
+                selectedOrder.status === 0 ? 'bg-blue-500/20 text-blue-300' :
+                selectedOrder.status === 1 ? 'bg-pink-500/20 text-pink-300' :
+                selectedOrder.status === 2 ? 'bg-purple-500/20 text-purple-300' :
+                'bg-green-500/20 text-green-300')}>{statuses[selectedOrder.status]}</span></div>
+              <div className="flex justify-between"><span className="text-white/40">金额</span><span className="text-pink-300 font-bold">¥{selectedOrder.price}</span></div>
+              <div className="flex justify-between"><span className="text-white/40">截止</span><span>{selectedOrder.deadline}</span></div>
+              <div className="flex justify-between"><span className="text-white/40">创建</span><span>{selectedOrder.createdAt}</span></div>
+              {selectedOrder.description && (
+                <div className="pt-2 border-t border-white/5">
+                  <p className="text-xs text-white/40 mb-1">需求说明</p>
+                  <p className="text-sm">{selectedOrder.description}</p>
+                </div>
+              )}
+              {selectedOrder.disputed && (
+                <div className="pt-2 border-t border-white/5">
+                  <p className="text-xs text-red-400 mb-1">纠纷原因</p>
+                  <p className="text-sm">{selectedOrder.disputeReason}</p>
+                </div>
+              )}
+            </div>
+            <div className="mt-4">
+              {/* Quick actions */}
+              {selectedOrder.status === 0 && (
+                <button onClick={() => {
+                  updateOrder(selectedOrder.id, { status: 1 });
+                  setStats(getStats());
+                  setSelectedOrder(null);
+                }} className="w-full py-2 bg-pink-500 rounded-xl text-sm font-medium">手动派单</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
