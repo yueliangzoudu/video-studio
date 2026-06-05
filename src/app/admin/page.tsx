@@ -51,6 +51,38 @@ export default function AdminPage() {
 
   const profit = stats.totalIncome - editors.filter(e => e.active).reduce((s, e) => s + e.monthIncome * 0.4, 0);
 
+  // Export to CSV
+  const exportToCSV = (type: string) => {
+    const orders = stats.allOrders;
+    if (type === "orders") {
+      const headers = "订单号,客户,类型,页数,风格,价格,状态,创建时间,截止时间,需求\n";
+      const rows = orders.map((o: any) =>
+        o.id + "," + o.client + "," + o.vtype + "," + o.pages + "," + o.style + "," + o.price + "," + statuses[o.status] + "," + o.createdAt + "," + o.deadline + "," + (o.description || "").replace(/\n/g, " ")
+      ).join("\n");
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + headers + rows], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "orders_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } else if (type === "finance") {
+      const incomeOrders = orders.filter((o: any) => o.status === 3);
+      const totalIncome = incomeOrders.reduce((s: number, o: any) => s + (o.price || 0), 0);
+      const totalCost = editors.filter((e: any) => e.active).reduce((s: number, e: any) => s + (e.monthIncome || 0) * 0.4, 0);
+      const headers = "项目,金额\n";
+      const rows = "总收入," + totalIncome + "\n总成本," + totalCost + "\n利润," + (totalIncome - totalCost);
+      const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "finance_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-black/50 text-white">
       <div className="max-w-7xl mx-auto p-4 md:p-6">
@@ -165,6 +197,10 @@ export default function AdminPage() {
                 ))}
               </div>
             </div>
+            <div className="flex gap-2 items-center px-4 pb-2">
+              <button onClick={() => exportToCSV("orders")} className="px-3 py-1 bg-cyan-500/20 text-cyan-300 rounded-lg text-xs border border-cyan-500/30 hover:bg-cyan-500/30 flex items-center gap-1"><Download className="w-3 h-3" />导出订单</button>
+              <button onClick={() => exportToCSV("finance")} className="px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-lg text-xs border border-emerald-500/30 hover:bg-emerald-500/30 flex items-center gap-1"><DollarSign className="w-3 h-3" />导出财务</button>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -189,7 +225,7 @@ export default function AdminPage() {
                           o.status === 0 ? 'bg-blue-500/20 text-blue-300' :
                           o.status === 1 ? 'bg-pink-500/20 text-pink-300' :
                           o.status === 2 ? 'bg-purple-500/20 text-purple-300' :
-                          'bg-green-500/20 text-green-300')}>{statuses[o.status]}</span>
+                          'bg-green-500/20 text-green-300')}><select value={o.status} onChange={e => { updateOrder(o.id, { status: parseInt(e.target.value) }); setStats(getStats()); }} className={"text-xs px-1 py-0.5 rounded bg-white/10 border border-white/10 outline-none cursor-pointer"} onClick={e => e.stopPropagation()}>{statuses.map((s, i) => <option key={i} value={i}>{s}</option>)}</select></span>
                         {o.disputed && <span className="ml-1 px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[10px] rounded">纠纷</span>}
                       </td>
                       <td className="py-3 px-4 text-right text-pink-300">¥{o.price}</td>
@@ -412,7 +448,21 @@ export default function AdminPage() {
                   updateOrder(selectedOrder.id, { status: 1 });
                   setStats(getStats());
                   setSelectedOrder(null);
-                }} className="w-full py-2 bg-pink-500 rounded-xl text-sm font-medium">手动派单</button>
+                }} className="w-full py-2 bg-pink-500 rounded-xl text-sm font-medium mb-2">手动派单</button>
+              )}
+              {selectedOrder.status === 1 && (
+                <button onClick={() => {
+                  updateOrder(selectedOrder.id, { status: 2 });
+                  setStats(getStats());
+                  setSelectedOrder(null);
+                }} className="w-full py-2 bg-purple-500 rounded-xl text-sm font-medium mb-2">提交审核</button>
+              )}
+              {selectedOrder.status === 2 && (
+                <button onClick={() => {
+                  updateOrder(selectedOrder.id, { status: 3 });
+                  setStats(getStats());
+                  setSelectedOrder(null);
+                }} className="w-full py-2 bg-green-500 rounded-xl text-sm font-medium mb-2">标记交付</button>
               )}
             </div>
           </div>
